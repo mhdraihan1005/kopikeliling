@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { Plus, Edit, Trash, Users as UsersIcon, Shield, User as UserIcon, ChevronDown } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -58,7 +59,7 @@ export default function AdminUsersPage() {
   const fetchUsers = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://127.0.0.1:8000/api/users", {
+      const res = await fetch(`${getApiBaseUrl()}/api/users`, {
         headers: token ? { "Authorization": `Bearer ${token}` } : {},
       });
       if (res.ok) {
@@ -114,8 +115,8 @@ export default function AdminUsersPage() {
     e.preventDefault();
     try {
       const url = editingId 
-        ? `http://127.0.0.1:8000/api/users/${editingId}` 
-        : `http://127.0.0.1:8000/api/users`;
+        ? `${getApiBaseUrl()}/api/users/${editingId}` 
+        : `${getApiBaseUrl()}/api/users`;
       const method = editingId ? "PUT" : "POST";
 
       const payload = { ...formData };
@@ -148,7 +149,7 @@ export default function AdminUsersPage() {
     triggerConfirm("Are you sure you want to delete this user?", async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch(`http://127.0.0.1:8000/api/users/${id}`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/users/${id}`, {
           method: "DELETE",
           headers: token ? { "Authorization": `Bearer ${token}` } : {},
         });
@@ -172,7 +173,7 @@ export default function AdminUsersPage() {
       async () => {
         try {
           const token = localStorage.getItem("token");
-          const res = await fetch(`http://127.0.0.1:8000/api/users/${user.id}`, {
+          const res = await fetch(`${getApiBaseUrl()}/api/users/${user.id}`, {
             method: "PUT",
             headers: {
               "Content-Type": "application/json",

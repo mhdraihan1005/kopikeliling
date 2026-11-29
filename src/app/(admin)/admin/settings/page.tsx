@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { Settings, Home, User, DollarSign, Bell, Check, Shield, Globe, Phone, MapPin, Clock, CheckCircle2 } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -21,7 +22,7 @@ export default function AdminSettingsPage() {
   const fetchSettings = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://127.0.0.1:8000/api/settings", {
+      const res = await fetch(`${getApiBaseUrl()}/api/settings`, {
         headers: token ? { "Authorization": `Bearer ${token}` } : {},
       });
       if (res.ok) {
@@ -44,7 +45,7 @@ export default function AdminSettingsPage() {
     setSaving(true);
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://127.0.0.1:8000/api/settings", {
+      const res = await fetch(`${getApiBaseUrl()}/api/settings`, {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",

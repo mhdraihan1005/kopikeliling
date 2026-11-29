@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import { Coffee, Star, Clock, DollarSign, CupSoda, Flame, CheckCircle2, Search } from "lucide-react";
 import { useState, useEffect } from "react";
 import CustomerNavbar from "@/components/CustomerNavbar";
@@ -21,10 +22,7 @@ interface MenuItem {
 
 async function fetchMenuItems(): Promise<MenuItem[]> {
   try {
-    const host = typeof window !== 'undefined' 
-      ? (window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname) 
-      : '127.0.0.1';
-    const response = await fetch(`http://${host}:8000/api/products`);
+    const response = await fetch(`${getApiBaseUrl()}/api/products`);
     if (!response.ok) {
       throw new Error('Failed to fetch data from server');
     }
@@ -47,10 +45,7 @@ export default function MenuPage() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const host = typeof window !== 'undefined' 
-          ? (window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname) 
-          : '127.0.0.1';
-        const res = await fetch(`http://${host}:8000/api/settings`);
+        const res = await fetch(`${getApiBaseUrl()}/api/settings`);
         if (res.ok) {
           const data = await res.json();
           setIsShopClosed(data.shop_status === "closed");
@@ -86,10 +81,7 @@ export default function MenuPage() {
   const getImageUrl = (url: string) => {
     if (!url) return '/kopi1.png';
     if (url.startsWith('/storage/')) {
-      const host = typeof window !== 'undefined' 
-        ? (window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname) 
-        : '127.0.0.1';
-      return `http://${host}:8000${url}`;
+      return `${getApiBaseUrl()}${url}`;
     }
     if (!url.startsWith('http') && !url.startsWith('/')) return `/${url}`;
     return url;

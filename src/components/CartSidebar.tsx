@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import { X, Plus, Minus, Trash2 } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,7 +26,7 @@ export default function CartSidebar({
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/settings");
+        const res = await fetch(`${getApiBaseUrl()}/api/settings`);
         if (res.ok) {
           const data = await res.json();
           setIsShopClosed(data.shop_status === "closed");
@@ -44,7 +45,7 @@ export default function CartSidebar({
         return;
       }
       try {
-        const res = await fetch(`http://127.0.0.1:8000/api/orders?user_id=${user.id}`);
+        const res = await fetch(`${getApiBaseUrl()}/api/orders?user_id=${user.id}`);
         if (res.ok) {
           const orders = await res.json();
           const hasOrders = orders.some((o: any) => o.payment_status === "Paid" || o.status === "Completed" || o.status === "Selesai" || o.status === "Processing" || o.status === "Diproses");
@@ -90,7 +91,7 @@ export default function CartSidebar({
       };
 
       const token = localStorage.getItem("token");
-      const res = await fetch("http://127.0.0.1:8000/api/orders", {
+      const res = await fetch(`${getApiBaseUrl()}/api/orders`, {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -111,7 +112,7 @@ export default function CartSidebar({
           onSuccess: async function (result: any) {
             try {
               const token = localStorage.getItem("token");
-              await fetch(`http://127.0.0.1:8000/api/orders/${data.order.id}/status`, {
+              await fetch(`${getApiBaseUrl()}/api/orders/${data.order.id}/status`, {
                 method: "PUT",
                 headers: { 
                   "Content-Type": "application/json",
@@ -177,10 +178,7 @@ export default function CartSidebar({
     if (!url) return null;
     
     if (url.startsWith('/storage/')) {
-      const host = typeof window !== 'undefined' 
-        ? (window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname) 
-        : '127.0.0.1';
-      return `http://${host}:8000${url}`;
+      return `${getApiBaseUrl()}${url}`;
     }
     if (!url.startsWith('http') && !url.startsWith('/')) return `/${url}`;
     return url;

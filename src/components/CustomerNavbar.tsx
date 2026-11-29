@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Coffee, ShoppingCart, User, LogOut, ChevronDown, Bell, Clock } from "lucide-react";
@@ -44,7 +45,7 @@ export default function CustomerNavbar() {
     if (!user) return;
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://127.0.0.1:8000/api/orders?user_id=${user.id}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/orders?user_id=${user.id}`, {
         headers: token ? { "Authorization": `Bearer ${token}` } : {}
       });
       if (res.ok) {
