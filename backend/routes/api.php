@@ -18,7 +18,6 @@ Route::get('/settings', [SettingController::class, 'index']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/reviews', [ReviewController::class, 'index']);
 
-Route::post('/reviews', [ReviewController::class, 'store']);
 Route::post('/orders', [OrderController::class, 'store']);
 Route::get('/orders/{id}', [OrderController::class, 'show']);
 Route::put('/orders/{id}/status', [OrderController::class, 'updateStatus']);
@@ -28,6 +27,7 @@ Route::post('/webhook/midtrans', [OrderController::class, 'handleWebhook']);
 Route::middleware('api.auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/orders', [OrderController::class, 'index']);
+    Route::post('/reviews', [ReviewController::class, 'store']);
     Route::get('/user', function (Request $request) {
         return auth()->user();
     });
