@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import { Printer, ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -46,7 +47,7 @@ export default function InvoicePage({ params }: { params: { id: string } }) {
     const fetchOrder = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch(`http://127.0.0.1:8000/api/orders/${params.id}`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/orders/${params.id}`, {
           headers: token ? { "Authorization": `Bearer ${token}` } : {}
         });
         if (!res.ok) throw new Error("Order not found");
@@ -95,7 +96,7 @@ export default function InvoicePage({ params }: { params: { id: string } }) {
             headers["Authorization"] = `Bearer ${token}`;
           }
           
-          await fetch(`http://127.0.0.1:8000/api/orders/${order.id}/status`, {
+          await fetch(`${getApiBaseUrl()}/api/orders/${order.id}/status`, {
             method: "PUT",
             headers: headers,
             body: JSON.stringify({ 
@@ -106,7 +107,7 @@ export default function InvoicePage({ params }: { params: { id: string } }) {
           });
           toast.success("Payment Successful! Order is being processed.");
           // Refresh order status
-          const res = await fetch(`http://127.0.0.1:8000/api/orders/${order.id}`, {
+          const res = await fetch(`${getApiBaseUrl()}/api/orders/${order.id}`, {
             headers: token ? { "Authorization": `Bearer ${token}` } : {}
           });
           if (res.ok) {

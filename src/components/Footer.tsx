@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import { useEffect, useState } from "react";
 import { Coffee, Mail, MapPin, Phone, Globe } from "lucide-react";
 import { FaInstagram, FaGithub } from "react-icons/fa";
@@ -18,7 +19,7 @@ export default function Footer() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/settings");
+        const res = await fetch(`${getApiBaseUrl()}/api/settings`);
         if (res.ok) {
           const data = await res.json();
           setSettings(prev => ({ ...prev, ...data }));

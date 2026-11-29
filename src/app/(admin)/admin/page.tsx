@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { TrendingUp, Users, ShoppingBag, DollarSign, Package, Clock, ShieldCheck, CheckCircle2 } from "lucide-react";
 
@@ -24,9 +25,9 @@ export default function AdminDashboardPage() {
         }
 
         const [ordersRes, productsRes, usersRes] = await Promise.all([
-          fetch("http://127.0.0.1:8000/api/orders", { headers }),
-          fetch("http://127.0.0.1:8000/api/products", { headers }),
-          fetch("http://127.0.0.1:8000/api/users", { headers }),
+          fetch(`${getApiBaseUrl()}/api/orders`, { headers }),
+          fetch(`${getApiBaseUrl()}/api/products`, { headers }),
+          fetch(`${getApiBaseUrl()}/api/users`, { headers }),
         ]);
         
         const ordersData = ordersRes.ok ? await ordersRes.json() : [];

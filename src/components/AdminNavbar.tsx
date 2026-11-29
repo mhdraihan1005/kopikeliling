@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Coffee, User, LogOut, ChevronDown, Bell, Search, Command, LayoutGrid, ShoppingBag, Clock } from "lucide-react";
@@ -46,7 +47,7 @@ export default function AdminNavbar() {
   const fetchNotifications = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://127.0.0.1:8000/api/orders", {
+      const res = await fetch(`${getApiBaseUrl()}/api/orders`, {
         headers: token ? { "Authorization": `Bearer ${token}` } : {}
       });
       if (res.ok) {
