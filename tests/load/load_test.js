@@ -39,8 +39,8 @@ async function runTest(connections) {
     const r500 = await runTest(500);
     results.push(r500);
     
-    console.log("Writing results to scratch/load_test_results.json...");
-    fs.writeFileSync('scratch/load_test_results.json', JSON.stringify(results, null, 2));
+    console.log("Writing results to tests/load/load_test_results.json...");
+    fs.writeFileSync('tests/load/load_test_results.json', JSON.stringify(results, null, 2));
     console.log("Load testing completed successfully!", results);
   } catch (err) {
     console.error("Error running load tests:", err);

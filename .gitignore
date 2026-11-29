@@ -6,3 +6,7 @@ node_modules
 .DS_Store
 .qodo/
 *.log
+
+# Python
+__pycache__/
+*.pyc
