@@ -121,6 +121,9 @@ php artisan test
 # Demo UI end-to-end (puppeteer-core + Google Chrome terpasang),
 # frontend dan backend harus sudah berjalan
 node tests/e2e/ui_demo.js
+
+# Load test frontend (butuh paket autocannon: npm i -D autocannon)
+node tests/load/load_test.js
 ```
 
 ## Struktur folder
@@ -134,8 +137,10 @@ node tests/e2e/ui_demo.js
 │   ├── database/        # Migrasi dan seeder
 │   ├── routes/api.php   # Daftar endpoint API
 │   └── tests/
-├── tests/e2e/           # Skrip uji UI
-└── manual_book_kopikuy.md  # Buku panduan pengguna
+├── tests/
+│   ├── e2e/             # Skrip uji UI
+│   └── load/            # Load test dan hasilnya
+└── docs/                # Proposal BisnisTIK KMIPN 2026, lampiran, grafik, manual book
 ```
 
 ## Script npm
