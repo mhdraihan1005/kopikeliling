@@ -1,38 +1,148 @@
-# Next.js Template
+# KopiKuy ☕
 
-This is a Next.js project bootstrapped with `create-next-app`.
+Aplikasi web coffee shop "KopiKuy" (repo `kopikeliling`) untuk pemesanan kopi online, lengkap dengan pembayaran Midtrans, panel admin, ulasan produk, dan chatbot **AiCino** berbasis Google Gemini.
 
-## Getting Started
+## Teknologi
 
-First, run the development server:
+| Bagian | Teknologi | Folder |
+| --- | --- | --- |
+| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion | `src/` |
+| Backend API | Laravel 12 (PHP 8.2+), SQLite (default) | `backend/` |
+| Pembayaran | Midtrans Snap + webhook | `backend/app/Http/Controllers/OrderController.php` |
+| Chatbot | Google Gemini (`@google/generative-ai`) | `src/app/api/chat/route.ts` |
+
+## Prasyarat
+
+- Node.js 18 atau lebih baru, beserta npm
+- PHP 8.2 atau lebih baru, dengan ekstensi `pdo_sqlite`, `mbstring`, `openssl`, `curl`
+- Composer 2
+- Akun sandbox Midtrans (gratis) dan API key Google Gemini
+
+## Instalasi
+
+### 1. Clone repo
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/mhdraihan1005/kopikeliling.git
+cd kopikeliling
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Backend (Laravel)
 
-You can start editing the page by modifying `src/app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+# Buat database SQLite lalu jalankan migrasi + data awal
+touch database/database.sqlite
+php artisan migrate --seed
 
-## Learn More
+# Supaya gambar produk di storage bisa diakses dari /storage
+php artisan storage:link
 
-To learn more about Next.js, take a look at the following resources:
+php artisan serve   # berjalan di http://127.0.0.1:8000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Isi kunci Midtrans di `backend/.env` sebelum mencoba checkout (lihat bagian [Midtrans](#midtrans)).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+### 3. Frontend (Next.js)
 
-## Deploy on Vercel
+Buka terminal baru di folder root repo:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm install
+cp .env.example .env.local
+npm run dev         # berjalan di http://localhost:3000
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Frontend memanggil API di `http://127.0.0.1:8000`, jadi backend harus berjalan bersamaan.
+
+## Variabel lingkungan
+
+### Frontend: `.env.local` (root repo)
+
+| Variabel | Keterangan |
+| --- | --- |
+| `GEMINI_API_KEY` | API key Google Gemini untuk chatbot AiCino. Hanya dipakai di server (route `/api/chat`). |
+| `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | Client key Midtrans, dipakai untuk memuat Snap.js di browser. |
+
+### Backend: `backend/.env`
+
+| Variabel | Keterangan |
+| --- | --- |
+| `MIDTRANS_SERVER_KEY` | Server key Midtrans. Rahasia, jangan dibagikan. |
+| `MIDTRANS_IS_PRODUCTION` | `false` untuk sandbox, `true` untuk produksi. |
+| `MIDTRANS_IS_SANITIZED` | Default `true`. |
+| `MIDTRANS_IS_3DS` | Default `true` (3D Secure untuk kartu). |
+| `DB_CONNECTION` | Default `sqlite`. Bisa diganti `mysql` beserta `DB_HOST`, `DB_DATABASE`, dll. |
+
+## Midtrans
+
+1. Daftar di [dashboard.sandbox.midtrans.com](https://dashboard.sandbox.midtrans.com).
+2. Buka **Settings → Access Keys**, salin **Server Key** dan **Client Key**.
+3. Isi `MIDTRANS_SERVER_KEY` di `backend/.env` dan `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` di `.env.local`, lalu restart kedua server.
+4. Atur **Payment Notification URL** di **Settings → Payment** ke:
+
+   ```
+   https://<domain-backend>/api/webhook/midtrans
+   ```
+
+   Midtrans tidak bisa mengirim webhook ke `localhost`. Saat pengembangan lokal, pakai tunnel seperti [ngrok](https://ngrok.com) (`ngrok http 8000`) lalu gunakan URL dari ngrok.
+5. Untuk uji bayar di sandbox, pakai [kartu/akun uji Midtrans](https://docs.midtrans.com/docs/testing-payment-on-sandbox).
+
+Webhook diverifikasi dengan `signature_key` (SHA512 dari order id, status code, gross amount, dan server key), jadi server key di `.env` harus sama dengan yang ada di dashboard.
+
+## Gemini (chatbot AiCino)
+
+1. Buat API key di [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Isi `GEMINI_API_KEY` di `.env.local`, lalu restart `npm run dev`.
+3. Tanpa key ini, chatbot hanya membalas bahwa `GEMINI_API_KEY` belum diatur, sementara fitur lain tetap jalan. Model yang dipakai: `gemini-2.5-flash`.
+
+## Akun demo
+
+Dibuat otomatis oleh `php artisan migrate --seed`:
+
+| Peran | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@email.com` | `password123` |
+| Customer | `customer@email.com` | `password123` |
+
+Ganti atau hapus akun ini sebelum aplikasi dipasang di server publik.
+
+## Menjalankan tes
+
+```bash
+# Tes backend (order, stok, webhook Midtrans)
+cd backend
+php artisan test
+
+# Demo UI end-to-end (puppeteer-core + Google Chrome terpasang),
+# frontend dan backend harus sudah berjalan
+node tests/e2e/ui_demo.js
+```
+
+## Struktur folder
+
+```
+.
+├── src/                 # Frontend Next.js (halaman, komponen, route /api/chat)
+├── public/              # Aset statis frontend
+├── backend/             # API Laravel
+│   ├── app/Http/Controllers/
+│   ├── database/        # Migrasi dan seeder
+│   ├── routes/api.php   # Daftar endpoint API
+│   └── tests/
+├── tests/e2e/           # Skrip uji UI
+└── manual_book_kopikuy.md  # Buku panduan pengguna
+```
+
+## Script npm
+
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run dev` | Server pengembangan Next.js |
+| `npm run build` | Build produksi |
+| `npm run start` | Menjalankan hasil build |
+| `npm run lint` | Pemeriksaan ESLint |
