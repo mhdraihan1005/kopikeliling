@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { FileBarChart, Calendar, DollarSign, ShoppingBag, Download, Printer, Filter, ChevronDown, Package, Users } from "lucide-react";
 
@@ -12,7 +13,7 @@ export default function AdminReportsPage() {
   const fetchOrders = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://127.0.0.1:8000/api/orders", {
+      const res = await fetch(`${getApiBaseUrl()}/api/orders`, {
         headers: token ? { "Authorization": `Bearer ${token}` } : {},
       });
       if (res.ok) {

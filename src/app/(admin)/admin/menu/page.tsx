@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { Plus, Edit, Trash, Package } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -62,7 +63,7 @@ export default function AdminMenuPage() {
 
   const fetchProducts = async () => {
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/products");
+      const res = await fetch(`${getApiBaseUrl()}/api/products`);
       if (res.ok) {
         const data = await res.json();
         setProducts(data);
@@ -87,10 +88,7 @@ export default function AdminMenuPage() {
   const getImageUrl = (url: string) => {
     if (!url) return '/kopi1.png';
     if (url.startsWith('/storage/')) {
-      const host = typeof window !== 'undefined' 
-        ? (window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname) 
-        : '127.0.0.1';
-      return `http://${host}:8000${url}`;
+      return `${getApiBaseUrl()}${url}`;
     }
     if (!url.startsWith('http') && !url.startsWith('/')) return `/${url}`;
     return url;
@@ -135,7 +133,7 @@ export default function AdminMenuPage() {
     triggerConfirm("Are you sure you want to delete this photo?", async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch(`http://127.0.0.1:8000/api/product-images/${imageId}`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/product-images/${imageId}`, {
           method: "DELETE",
           headers: token ? { "Authorization": `Bearer ${token}` } : {},
         });
@@ -157,8 +155,8 @@ export default function AdminMenuPage() {
     e.preventDefault();
     try {
       const url = editingId 
-        ? `http://127.0.0.1:8000/api/products/${editingId}` 
-        : `http://127.0.0.1:8000/api/products`;
+        ? `${getApiBaseUrl()}/api/products/${editingId}` 
+        : `${getApiBaseUrl()}/api/products`;
       
       const payload = new FormData();
       payload.append("name", formData.name);
@@ -206,7 +204,7 @@ export default function AdminMenuPage() {
     triggerConfirm("Are you sure you want to delete this item?", async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch(`http://127.0.0.1:8000/api/products/${id}`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/products/${id}`, {
           method: "DELETE",
           headers: token ? { "Authorization": `Bearer ${token}` } : {},
         });

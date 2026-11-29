@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { ShoppingBag, RefreshCw, Eye, Search, Play, Check, X, Lock } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -16,7 +17,7 @@ export default function AdminOrdersPage() {
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://127.0.0.1:8000/api/orders", {
+      const res = await fetch(`${getApiBaseUrl()}/api/orders`, {
         headers: token ? { "Authorization": `Bearer ${token}` } : {},
       });
       if (res.ok) {
@@ -37,7 +38,7 @@ export default function AdminOrdersPage() {
   const handleUpdateStatus = async (id: number, newStatus: string) => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://127.0.0.1:8000/api/orders/${id}/status`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/orders/${id}/status`, {
         method: "PUT",
         headers: { 
           "Content-Type": "application/json",

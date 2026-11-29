@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import { useState, useEffect } from "react";
 import CustomerNavbar from "@/components/CustomerNavbar";
 import Footer from "@/components/Footer";
@@ -44,10 +45,7 @@ export default function RiwayatPage() {
     const url = item.images?.[0]?.image_url || item.image || '';
     if (!url) return '';
     if (url.startsWith('/storage/')) {
-      const host = typeof window !== 'undefined' 
-        ? (window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname) 
-        : '127.0.0.1';
-      return `http://${host}:8000${url}`;
+      return `${getApiBaseUrl()}${url}`;
     }
     if (!url.startsWith('http') && !url.startsWith('/')) return `/${url}`;
     return url;
@@ -74,7 +72,7 @@ export default function RiwayatPage() {
     setSubmittingReview(true);
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://127.0.0.1:8000/api/reviews", {
+      const res = await fetch(`${getApiBaseUrl()}/api/reviews`, {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -122,7 +120,7 @@ export default function RiwayatPage() {
         const currentUser = JSON.parse(userStr);
         
         const token = localStorage.getItem("token");
-        const res = await fetch(`http://127.0.0.1:8000/api/orders?user_id=${currentUser.id}`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/orders?user_id=${currentUser.id}`, {
           headers: token ? { "Authorization": `Bearer ${token}` } : {}
         });
         if (!res.ok) throw new Error("Failed to fetch history");

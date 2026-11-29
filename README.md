@@ -57,7 +57,7 @@ cp .env.example .env.local
 npm run dev         # berjalan di http://localhost:3000
 ```
 
-Frontend memanggil API di `http://127.0.0.1:8000`, jadi backend harus berjalan bersamaan.
+Saat development, frontend otomatis memanggil backend di `http://<host>:8000`, jadi backend harus berjalan bersamaan. Untuk deploy, isi `NEXT_PUBLIC_API_URL`.
 
 ## Variabel lingkungan
 
@@ -65,6 +65,7 @@ Frontend memanggil API di `http://127.0.0.1:8000`, jadi backend harus berjalan b
 
 | Variabel | Keterangan |
 | --- | --- |
+| `NEXT_PUBLIC_API_URL` | URL backend Laravel tanpa `/` di akhir. Kosongkan saat development (otomatis `http://<host>:8000`). |
 | `GEMINI_API_KEY` | API key Google Gemini untuk chatbot AiCino. Hanya dipakai di server (route `/api/chat`). |
 | `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | Client key Midtrans, dipakai untuk memuat Snap.js di browser. |
 

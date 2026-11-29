@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Review;
 use App\Models\Product;
+use App\Models\Order;
 
 class ReviewController extends Controller
 {
@@ -16,6 +17,26 @@ class ReviewController extends Controller
             'rating' => 'required|integer|min:1|max:5',
             'comment' => 'nullable|string'
         ]);
+
+        $order = Order::findOrFail($validated['order_id']);
+
+        // Only the customer who owns the order may review it
+        if (!$order->user_id || (int) $order->user_id !== (int) auth()->id()) {
+            return response()->json(['message' => 'You can only review your own orders.'], 403);
+        }
+
+        // Only paid orders can be reviewed
+        if ($order->payment_status !== 'Paid') {
+            return response()->json(['message' => 'Only paid orders can be reviewed.'], 422);
+        }
+
+        // The product must be part of this order
+        $productIds = collect($order->items ?? [])
+            ->map(fn ($item) => (int) ($item['id'] ?? 0))
+            ->all();
+        if (!in_array((int) $validated['product_id'], $productIds, true)) {
+            return response()->json(['message' => 'This product is not part of the order.'], 422);
+        }
 
         // check if review already exists
         $existing = Review::where('order_id', $validated['order_id'])

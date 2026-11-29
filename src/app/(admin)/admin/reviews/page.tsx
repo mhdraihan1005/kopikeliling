@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiBaseUrl } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { Star, Trash2, MessageSquare } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -56,7 +57,7 @@ export default function AdminReviewsPage() {
 
   const fetchReviews = async () => {
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/reviews");
+      const res = await fetch(`${getApiBaseUrl()}/api/reviews`);
       const data = await res.json();
       setReviews(data);
     } catch (e) {
@@ -81,7 +82,7 @@ export default function AdminReviewsPage() {
     triggerConfirm("Are you sure you want to delete this review?", async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch(`http://127.0.0.1:8000/api/reviews/${id}`, {
+        const res = await fetch(`${getApiBaseUrl()}/api/reviews/${id}`, {
           method: "DELETE",
           headers: token ? { "Authorization": `Bearer ${token}` } : {},
         });
@@ -97,10 +98,7 @@ export default function AdminReviewsPage() {
   const getImageUrl = (url: string) => {
     if (!url) return '/kopi1.png';
     if (url.startsWith('/storage/')) {
-      const host = typeof window !== 'undefined' 
-        ? (window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname) 
-        : '127.0.0.1';
-      return `http://${host}:8000${url}`;
+      return `${getApiBaseUrl()}${url}`;
     }
     if (!url.startsWith('http') && !url.startsWith('/')) return `/${url}`;
     return url;
