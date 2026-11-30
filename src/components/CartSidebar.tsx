@@ -45,11 +45,15 @@ export default function CartSidebar({
         return;
       }
       try {
-        const res = await fetch(`${getApiBaseUrl()}/api/orders?user_id=${user.id}`);
+        // Ask the backend directly (same rule it uses when charging) instead of
+        // downloading the whole order history. Needs the login token.
+        const token = localStorage.getItem("token");
+        const res = await fetch(`${getApiBaseUrl()}/api/user/first-order-discount`, {
+          headers: token ? { "Authorization": `Bearer ${token}` } : {}
+        });
         if (res.ok) {
-          const orders = await res.json();
-          const hasOrders = orders.some((o: any) => o.payment_status === "Paid" || o.status === "Completed" || o.status === "Selesai" || o.status === "Processing" || o.status === "Diproses");
-          setIsNewUser(!hasOrders);
+          const data = await res.json();
+          setIsNewUser(Boolean(data.eligible));
         }
       } catch (e) {
         console.error("Failed to check new user status", e);

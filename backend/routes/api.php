@@ -27,6 +27,7 @@ Route::post('/webhook/midtrans', [OrderController::class, 'handleWebhook']);
 Route::middleware('api.auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/orders', [OrderController::class, 'index']);
+    Route::get('/user/first-order-discount', [OrderController::class, 'firstOrderDiscount']);
     Route::post('/reviews', [ReviewController::class, 'store']);
     Route::get('/user', function (Request $request) {
         return auth()->user();
