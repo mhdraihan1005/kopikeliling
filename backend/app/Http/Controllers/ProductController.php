@@ -25,7 +25,11 @@ class ProductController extends Controller
             'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:2048',
             'rating' => 'nullable|numeric',
             'prepTime' => 'nullable|string',
-            'category' => 'nullable|string'
+            'category' => 'nullable|string',
+            'has_size_option' => 'sometimes|boolean',
+            'large_price_extra' => 'sometimes|integer|min:0',
+            'has_sugar_option' => 'sometimes|boolean',
+            'has_ice_option' => 'sometimes|boolean',
         ]);
 
         $validated['image'] = ''; // Legacy field
@@ -58,7 +62,11 @@ class ProductController extends Controller
             'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:2048',
             'rating' => 'nullable|numeric',
             'prepTime' => 'nullable|string',
-            'category' => 'nullable|string'
+            'category' => 'nullable|string',
+            'has_size_option' => 'sometimes|boolean',
+            'large_price_extra' => 'sometimes|integer|min:0',
+            'has_sugar_option' => 'sometimes|boolean',
+            'has_ice_option' => 'sometimes|boolean',
         ]);
 
         $product->update($validated);

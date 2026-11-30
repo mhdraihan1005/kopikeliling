@@ -6,12 +6,14 @@ import { Printer, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { use } from "react";
 import { toast } from "react-hot-toast";
+import { Variant, formatVariant } from "@/lib/variant";
 
 interface OrderItem {
   id: number;
   name: string;
   price: number;
   qty: number;
+  variant?: Variant | null;
 }
 
 interface Order {
@@ -245,6 +247,9 @@ export default function InvoicePage({ params }: { params: { id: string } }) {
                 <tr key={idx}>
                   <td className="py-2 pr-2">
                     <span className="font-bold block">{item.name}</span>
+                    {formatVariant(item.variant) && (
+                      <span className="text-gray-600 text-[10px] block">{formatVariant(item.variant)}</span>
+                    )}
                     <span className="text-gray-500 text-[10px]">@ {item.price.toLocaleString()}</span>
                   </td>
                   <td className="py-2 text-center align-top">{item.qty}</td>

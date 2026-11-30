@@ -49,6 +49,11 @@ export default function AdminMenuPage() {
     prepTime: string;
     rating: string;
     images?: any[];
+    // Drink variants (turn all off for food)
+    has_size_option: boolean;
+    large_price_extra: string;
+    has_sugar_option: boolean;
+    has_ice_option: boolean;
   }>({
     name: "",
     description: "",
@@ -58,7 +63,11 @@ export default function AdminMenuPage() {
     image: "/kopi1.png",
     prepTime: "5-10 min",
     rating: "4.5",
-    images: []
+    images: [],
+    has_size_option: true,
+    large_price_extra: "5000",
+    has_sugar_option: true,
+    has_ice_option: false,
   });
 
   const fetchProducts = async () => {
@@ -106,6 +115,10 @@ export default function AdminMenuPage() {
         images: product.images || [],
         prepTime: product.prepTime || "5-10 min",
         rating: product.rating || "4.5",
+        has_size_option: Boolean(product.has_size_option),
+        large_price_extra: String(product.large_price_extra ?? 5000),
+        has_sugar_option: Boolean(product.has_sugar_option),
+        has_ice_option: Boolean(product.has_ice_option),
       });
       setEditingId(product.id);
     } else {
@@ -117,7 +130,11 @@ export default function AdminMenuPage() {
         category: "Coffee",
         images: [],
         prepTime: "5-10 min",
-        rating: "4.5"
+        rating: "4.5",
+        has_size_option: true,
+        large_price_extra: "5000",
+        has_sugar_option: true,
+        has_ice_option: false,
       });
       setEditingId(null);
     }
@@ -166,6 +183,10 @@ export default function AdminMenuPage() {
       payload.append("category", formData.category);
       payload.append("prepTime", formData.prepTime);
       payload.append("rating", formData.rating);
+      payload.append("has_size_option", formData.has_size_option ? "1" : "0");
+      payload.append("large_price_extra", String(parseInt(formData.large_price_extra || "0", 10) || 0));
+      payload.append("has_sugar_option", formData.has_sugar_option ? "1" : "0");
+      payload.append("has_ice_option", formData.has_ice_option ? "1" : "0");
       
       if (imageFiles.length > 0) {
         imageFiles.forEach((file, index) => {
@@ -391,6 +412,53 @@ export default function AdminMenuPage() {
                     className="w-full p-3 bg-[#1a1a1a] text-white border border-[#3a3a3a] rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder-gray-600"
                     placeholder="Example: 5-10 min"
                   />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-300 mb-1">Drink Options</label>
+                <p className="text-xs text-gray-500 mb-2">Choices customers can make when ordering. Turn all off for food.</p>
+                <div className="space-y-2 p-3 bg-[#1a1a1a] border border-[#3a3a3a] rounded-xl">
+                  <label className="flex items-center gap-3 text-sm text-gray-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.has_size_option}
+                      onChange={(e) => setFormData({...formData, has_size_option: e.target.checked})}
+                      className="w-4 h-4 accent-amber-500"
+                    />
+                    Size (Regular / Large)
+                  </label>
+                  {formData.has_size_option && (
+                    <div className="flex items-center gap-2 pl-7 text-sm text-gray-400">
+                      <span>Large extra price: Rp</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="500"
+                        value={formData.large_price_extra}
+                        onChange={(e) => setFormData({...formData, large_price_extra: e.target.value})}
+                        className="w-28 p-2 bg-[#111] text-white border border-[#3a3a3a] rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none"
+                      />
+                    </div>
+                  )}
+                  <label className="flex items-center gap-3 text-sm text-gray-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.has_sugar_option}
+                      onChange={(e) => setFormData({...formData, has_sugar_option: e.target.checked})}
+                      className="w-4 h-4 accent-amber-500"
+                    />
+                    Sugar level (Normal / Less / No Sugar)
+                  </label>
+                  <label className="flex items-center gap-3 text-sm text-gray-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.has_ice_option}
+                      onChange={(e) => setFormData({...formData, has_ice_option: e.target.checked})}
+                      className="w-4 h-4 accent-amber-500"
+                    />
+                    Ice level (Normal / Less / No Ice)
+                  </label>
                 </div>
               </div>
 
