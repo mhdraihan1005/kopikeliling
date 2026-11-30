@@ -85,11 +85,34 @@ export default function InvoicePage({ params }: { params: { id: string } }) {
     };
   }, [params.id]);
 
-  const handlePayNow = () => {
-    if (!order || !order.snap_token) return;
-    
+  const handlePayNow = async () => {
+    if (!order) return;
+
+    // Ask the backend for a fresh Snap token: the one saved at checkout may
+    // already be expired.
+    const authToken = localStorage.getItem("token");
+    let snapToken: string;
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/orders/${order.id}/pay`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authToken ? { "Authorization": `Bearer ${authToken}` } : {})
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.snap_token) {
+        toast.error(data.message || "Failed to open payment.");
+        return;
+      }
+      snapToken = data.snap_token;
+    } catch (e) {
+      toast.error("An error occurred while opening the payment.");
+      return;
+    }
+
     // @ts-ignore
-    window.snap.pay(order.snap_token, {
+    window.snap.pay(snapToken, {
       onSuccess: async function (result: any) {
         try {
           const token = localStorage.getItem("token");
@@ -172,7 +195,7 @@ export default function InvoicePage({ params }: { params: { id: string } }) {
       </div>
 
       {/* Payment Recovery Banner */}
-      {order && (order.payment_status === "Unpaid" || order.payment_status === "Pending") && order.status === "Pending" && order.snap_token && (
+      {order && (order.payment_status === "Unpaid" || order.payment_status === "Pending") && order.status === "Pending" && (
         <div className="max-w-md mx-auto mb-6 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5 text-center text-white print:hidden shadow-2xl">
           <h3 className="font-black text-amber-500 text-sm mb-1.5 uppercase tracking-wider flex items-center justify-center gap-1.5">
             ⚠️ Uncompleted Payment

@@ -20,6 +20,7 @@ Route::get('/reviews', [ReviewController::class, 'index']);
 
 Route::post('/orders', [OrderController::class, 'store']);
 Route::get('/orders/{id}', [OrderController::class, 'show']);
+Route::post('/orders/{id}/pay', [OrderController::class, 'pay']);
 Route::put('/orders/{id}/status', [OrderController::class, 'updateStatus']);
 Route::post('/webhook/midtrans', [OrderController::class, 'handleWebhook']);
 
