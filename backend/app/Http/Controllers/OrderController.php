@@ -199,12 +199,77 @@ class OrderController extends Controller
             $products[$productId]->decrement('stock', $qty);
         }
 
+        try {
+            $snapToken = $this->createSnapToken($order, Order::UNPAID_EXPIRY_MINUTES);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Failed to generate payment token', 'error' => $e->getMessage()], 500);
+        }
+
+        return response()->json(['message' => 'Order created successfully', 'order' => $order, 'snap_token' => $snapToken], 201);
+    }
+
+    /**
+     * Pay an unpaid order again (e.g. from My Orders) without checking out
+     * the cart a second time. Creates a fresh Snap transaction for the same
+     * order; the Midtrans order_id gets a new time suffix so it stays unique,
+     * and the webhook still finds the order through the "<id>-" prefix.
+     * The payment window is whatever is left of the order's
+     * UNPAID_EXPIRY_MINUTES, so stock is not held longer than before.
+     */
+    public function pay(Request $request, $id)
+    {
+        $order = Order::find($id);
+        if (!$order) {
+            return response()->json(['message' => 'Order not found or already expired.'], 404);
+        }
+
+        // Same rule as show(): an order that belongs to a user can only be
+        // paid by that user.
+        if ($order->user_id) {
+            $token = $request->bearerToken();
+            $user = $token ? User::where('remember_token', hash('sha256', $token))->first() : null;
+
+            if (!$user || $user->id != $order->user_id) {
+                return response()->json(['message' => 'Unauthorized to pay this order.'], 403);
+            }
+        }
+
+        if ($order->status !== 'Pending' || !in_array($order->payment_status, ['Unpaid', 'Pending'])) {
+            return response()->json(['message' => 'This order can no longer be paid.'], 422);
+        }
+
+        $deadline = $order->created_at->copy()->addMinutes(Order::UNPAID_EXPIRY_MINUTES);
+        $secondsLeft = now()->diffInSeconds($deadline, false);
+        if ($secondsLeft <= 0) {
+            Order::releaseExpired();
+            return response()->json(['message' => 'The payment time for this order has expired. Please order again.'], 410);
+        }
+
+        try {
+            $snapToken = $this->createSnapToken($order, max(1, (int) ceil($secondsLeft / 60)));
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Failed to generate payment token', 'error' => $e->getMessage()], 500);
+        }
+
+        return response()->json([
+            'snap_token' => $snapToken,
+            'order' => $order,
+            'expires_at' => $deadline->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Create a Midtrans Snap transaction for the order, save its token on
+     * the order and return it.
+     */
+    private function createSnapToken(Order $order, int $expiryMinutes): string
+    {
         \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');
         \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
         \Midtrans\Config::$isSanitized = env('MIDTRANS_IS_SANITIZED', true);
         \Midtrans\Config::$is3ds = env('MIDTRANS_IS_3DS', true);
 
-        $user = $request->user_id ? User::find($request->user_id) : null;
+        $user = $order->user_id ? User::find($order->user_id) : null;
 
         $params = [
             'transaction_details' => [
@@ -212,25 +277,21 @@ class OrderController extends Controller
                 'gross_amount' => $order->total_price,
             ],
             'customer_details' => [
-                'first_name' => $user ? $user->name : ($request->guest_name ?? 'Guest-' . $order->id),
+                'first_name' => $user ? $user->name : ($order->guest_name ?? 'Guest-' . $order->id),
                 'email'      => $user ? $user->email : 'guest@example.com',
             ],
             'expiry' => [
                 'start_time' => date("Y-m-d H:i:s O"),
                 'unit' => 'minute',
-                'duration' => 5
+                'duration' => $expiryMinutes
             ]
         ];
 
-        try {
-            $snapToken = \Midtrans\Snap::getSnapToken($params);
-            $order->snap_token = $snapToken;
-            $order->save();
-        } catch (\Exception $e) {
-            return response()->json(['message' => 'Failed to generate payment token', 'error' => $e->getMessage()], 500);
-        }
+        $snapToken = \Midtrans\Snap::getSnapToken($params);
+        $order->snap_token = $snapToken;
+        $order->save();
 
-        return response()->json(['message' => 'Order created successfully', 'order' => $order, 'snap_token' => $snapToken], 201);
+        return $snapToken;
     }
 
     public function handleWebhook(Request $request)
@@ -252,9 +313,13 @@ class OrderController extends Controller
                         $order->status = 'Processing';
                     }
                 } elseif ($request->transaction_status == 'pending') {
-                    $order->payment_status = 'Pending';
+                    if ($order->payment_status !== 'Paid') {
+                        $order->payment_status = 'Pending';
+                    }
                 } elseif ($request->transaction_status == 'deny' || $request->transaction_status == 'expire' || $request->transaction_status == 'cancel') {
-                    if ($order->payment_status !== 'Failed') {
+                    // A re-paid order can have an older transaction that
+                    // expires after the new one was paid: keep it Paid.
+                    if ($order->payment_status !== 'Failed' && $order->payment_status !== 'Paid') {
                         $order->payment_status = 'Failed';
                         $order->status = 'Cancelled';
                         
