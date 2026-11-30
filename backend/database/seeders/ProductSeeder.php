@@ -22,6 +22,10 @@ class ProductSeeder extends Seeder
         ];
 
         foreach ($menuItems as $item) {
+            // All seeded items are drinks: size + sugar options, ice only for cold drinks
+            $item['has_size_option'] = true;
+            $item['has_sugar_option'] = true;
+            $item['has_ice_option'] = $item['category'] === 'Cold Coffee';
             \App\Models\Product::create($item);
         }
     }

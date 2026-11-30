@@ -4,6 +4,7 @@ import { getApiBaseUrl } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { ShoppingBag, RefreshCw, Eye, Search, Play, Check, X, Lock } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import { formatVariant } from "@/lib/variant";
 
 export default function AdminOrdersPage() {
   const searchParams = useSearchParams();
@@ -229,14 +230,19 @@ export default function AdminOrdersPage() {
                       </td>
                       <td className="p-5 text-sm">
                         <div className="flex flex-col gap-1.5 max-w-[200px]">
-                          {order.items?.map((item: any) => (
-                            <div key={item.id} className="flex items-center gap-1.5">
+                          {order.items?.map((item: any, idx: number) => (
+                            <div key={idx} className="flex items-start gap-1.5">
                               <span className="bg-amber-500/10 text-amber-500 text-[10px] font-bold px-1.5 py-0.5 rounded flex-shrink-0">
                                 {item.qty || item.quantity}x
                               </span>
-                              <span className="font-semibold text-zinc-200 text-xs truncate">
-                                {item.name || "Unknown Product"}
-                              </span>
+                              <div className="flex flex-col min-w-0">
+                                <span className="font-semibold text-zinc-200 text-xs truncate">
+                                  {item.name || "Unknown Product"}
+                                </span>
+                                {formatVariant(item.variant) && (
+                                  <span className="text-[10px] text-zinc-500">{formatVariant(item.variant)}</span>
+                                )}
+                              </div>
                             </div>
                           ))}
                         </div>

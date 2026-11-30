@@ -128,20 +128,51 @@ class OrderController extends Controller
             }
         }
 
-        // Validate product existence and stock availability, and calculate subtotal
+        // Validate products, variants and stock, and calculate the subtotal.
+        // Prices always come from the database (base price + variant extra),
+        // never from the client. The same product can appear on several lines
+        // with different variants, so stock is checked against the sum.
         $subtotal = 0;
+        $items = [];
+        $qtyPerProduct = [];
+        $products = [];
         foreach ($request->items as $item) {
-            $product = Product::find($item['id']);
+            $product = Product::find($item['id'] ?? null);
             if (!$product) {
                 return response()->json(['message' => 'Product not found.'], 422);
             }
-            
-            $qty = $item['qty'] ?? $item['quantity'] ?? 1;
+
+            $qty = (int) ($item['qty'] ?? $item['quantity'] ?? 1);
+            if ($qty < 1) {
+                return response()->json(['message' => 'Invalid quantity.'], 422);
+            }
+
+            $resolved = $product->resolveVariant(is_array($item['variant'] ?? null) ? $item['variant'] : null);
+            if ($resolved === null) {
+                return response()->json(['message' => "Invalid variant for '{$product->name}'."], 422);
+            }
+
+            $unitPrice = $product->price + $resolved['extra'];
+            $subtotal += $unitPrice * $qty;
+
+            $qtyPerProduct[$product->id] = ($qtyPerProduct[$product->id] ?? 0) + $qty;
+            $products[$product->id] = $product;
+
+            $items[] = array_merge($item, [
+                'id' => $product->id,
+                'name' => $product->name,
+                'qty' => $qty,
+                'base_price' => $product->price,
+                'price' => $unitPrice,
+                'variant' => $resolved['variant'],
+            ]);
+        }
+
+        foreach ($qtyPerProduct as $productId => $qty) {
+            $product = $products[$productId];
             if ($product->stock < $qty) {
                 return response()->json(['message' => "The product '{$product->name}' has insufficient stock. Available: {$product->stock}."], 422);
             }
-            
-            $subtotal += $product->price * $qty;
         }
 
         // Apply 20% discount if the user is a logged-in member with no previous successful orders
@@ -155,7 +186,7 @@ class OrderController extends Controller
         $order = Order::create([
             'user_id' => $request->user_id,
             'total_price' => $finalPrice,
-            'items' => $request->items,
+            'items' => $items,
             'status' => 'Pending',
             'payment_status' => 'Unpaid',
             'fulfillment_type' => $request->fulfillment_type,
@@ -164,11 +195,8 @@ class OrderController extends Controller
         ]);
 
         // Decrement product stock
-        foreach ($request->items as $item) {
-            $product = Product::find($item['id']);
-            if ($product) {
-                $product->decrement('stock', $item['qty'] ?? $item['quantity'] ?? 1);
-            }
+        foreach ($qtyPerProduct as $productId => $qty) {
+            $products[$productId]->decrement('stock', $qty);
         }
 
         \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');

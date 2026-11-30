@@ -9,6 +9,7 @@ import { ReceiptText, Clock, CheckCircle2, XCircle, ArrowUpRight, Star } from "l
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "react-hot-toast";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { Variant, formatVariant } from "@/lib/variant";
 
 interface OrderItem {
   id: number;
@@ -17,6 +18,7 @@ interface OrderItem {
   qty: number;
   image?: string;
   images?: Array<{ image_url: string }>;
+  variant?: Variant | null;
 }
 
 interface Order {
@@ -366,6 +368,9 @@ export default function RiwayatPage() {
                             </div>
                             <div className="flex flex-col">
                               <span className="text-sm font-bold text-white/90">{item.name}</span>
+                              {formatVariant(item.variant) && (
+                                <span className="text-[11px] text-white/40">{formatVariant(item.variant)}</span>
+                              )}
                               <span className="text-xs text-white/50"><span className="text-amber-500/70 font-bold">{item.qty} items</span> x Rp {item.price.toLocaleString()}</span>
                             </div>
                           </div>

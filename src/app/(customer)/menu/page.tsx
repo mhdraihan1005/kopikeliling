@@ -7,8 +7,10 @@ import CustomerNavbar from "@/components/CustomerNavbar";
 import Footer from "@/components/Footer";
 import PageTransition from "@/components/PageTransition";
 import { useCart } from "@/contexts/CartContext";
+import VariantModal from "@/components/VariantModal";
+import { Variant, VariantOptions, hasVariants } from "@/lib/variant";
 
-interface MenuItem {
+interface MenuItem extends VariantOptions {
   id: number;
   name: string;
   description: string;
@@ -41,6 +43,16 @@ export default function MenuPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isShopClosed, setIsShopClosed] = useState(false);
   const { addToCart } = useCart();
+  // Product whose variant picker is open (drinks with size/sugar/ice options)
+  const [variantProduct, setVariantProduct] = useState<MenuItem | null>(null);
+
+  const handleOrder = (item: MenuItem) => {
+    if (hasVariants(item)) {
+      setVariantProduct(item);
+    } else {
+      addToCart(item);
+    }
+  };
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -159,7 +171,7 @@ export default function MenuPage() {
               {/* Menu Grid */}
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 md:gap-8">
                 {filteredMenu.map((item) => (
-                  <MenuCard key={item.id} item={item} addToCart={addToCart} getImageUrl={getImageUrl} isShopClosed={isShopClosed} />
+                  <MenuCard key={item.id} item={item} addToCart={handleOrder} getImageUrl={getImageUrl} isShopClosed={isShopClosed} />
                 ))}
               </div>
 
@@ -192,6 +204,15 @@ export default function MenuPage() {
       </main>
 
       <Footer />
+
+      <VariantModal
+        product={variantProduct}
+        onClose={() => setVariantProduct(null)}
+        onConfirm={(variant: Variant) => {
+          if (variantProduct) addToCart(variantProduct, variant);
+          setVariantProduct(null);
+        }}
+      />
     </div>
   );
 }

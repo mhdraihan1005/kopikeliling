@@ -6,6 +6,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState, useEffect } from "react";
 import { toast } from "react-hot-toast";
+import { formatVariant, lineKey } from "@/lib/variant";
 
 export default function CartSidebar({
   isOpen,
@@ -233,7 +234,7 @@ export default function CartSidebar({
           ) : (
             <div className="flex flex-col gap-4">
               {cart.map((item: any) => (
-                <div key={item.id} className="flex gap-4 p-4 bg-white/[0.03] rounded-2xl border border-white/5 hover:border-white/10 transition-colors group">
+                <div key={lineKey(item)} className="flex gap-4 p-4 bg-white/[0.03] rounded-2xl border border-white/5 hover:border-white/10 transition-colors group">
                   {getItemImageUrl(item) ? (
                     <img 
                       src={getItemImageUrl(item)!} 
@@ -248,15 +249,18 @@ export default function CartSidebar({
                   <div className="flex-1 flex flex-col justify-between">
                     <div>
                       <h3 className="font-bold text-white tracking-tight leading-none">{item.name}</h3>
+                      {formatVariant(item.variant) && (
+                        <p className="text-zinc-400 text-[11px] mt-1">{formatVariant(item.variant)}</p>
+                      )}
                       <p className="text-amber-500 font-black text-sm mt-1">Rp {item.price.toLocaleString()}</p>
                     </div>
                     <div className="flex items-center gap-3 mt-3">
                       <div className="flex items-center gap-3 bg-white/5 rounded-lg border border-white/5 px-2 py-1 shadow-inner">
-                        <button onClick={() => updateQty(item.id, -1)} className="text-zinc-500 hover:text-amber-500 transition-colors"><Minus size={14}/></button>
+                        <button onClick={() => updateQty(lineKey(item), -1)} className="text-zinc-500 hover:text-amber-500 transition-colors"><Minus size={14}/></button>
                         <span className="text-sm font-bold w-4 text-center text-white">{item.qty}</span>
-                        <button onClick={() => updateQty(item.id, 1)} className="text-zinc-500 hover:text-amber-500 transition-colors"><Plus size={14}/></button>
+                        <button onClick={() => updateQty(lineKey(item), 1)} className="text-zinc-500 hover:text-amber-500 transition-colors"><Plus size={14}/></button>
                       </div>
-                      <button onClick={() => removeFromCart(item.id)} className="text-xs text-rose-500 hover:text-rose-400 ml-auto font-bold uppercase tracking-tighter">
+                      <button onClick={() => removeFromCart(lineKey(item))} className="text-xs text-rose-500 hover:text-rose-400 ml-auto font-bold uppercase tracking-tighter">
                         Delete
                       </button>
                     </div>

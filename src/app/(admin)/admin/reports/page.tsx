@@ -80,8 +80,9 @@ export default function AdminReportsPage() {
         if (!itemCounts[id]) {
           itemCounts[id] = { name: item.name, count: 0, total: 0 };
         }
-        itemCounts[id].count += Number(item.quantity || 1);
-        itemCounts[id].total += Number(item.price || 0) * Number(item.quantity || 1);
+        const qty = Number(item.qty || item.quantity || 1);
+        itemCounts[id].count += qty;
+        itemCounts[id].total += Number(item.price || 0) * qty;
       });
     }
   });
