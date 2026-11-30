@@ -29,11 +29,16 @@ interface Order {
   reviews?: any[];
 }
 
+const ORDERS_PER_PAGE = 20;
+
 export default function RiwayatPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterToday, setFilterToday] = useState(true);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const [reviewModal, setReviewModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<{orderId: number, product: OrderItem} | null>(null);
@@ -51,14 +56,6 @@ export default function RiwayatPage() {
     return url;
   };
 
-  const filteredOrders = orders.filter(o => {
-    if (filterToday) {
-      const orderDate = new Date(o.created_at).toDateString();
-      const todayDate = new Date().toDateString();
-      return orderDate === todayDate;
-    }
-    return true;
-  });
 
   const handleOpenReview = (orderId: number, product: OrderItem) => {
     setSelectedItem({ orderId, product });
@@ -109,33 +106,66 @@ export default function RiwayatPage() {
     }
   };
 
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const userStr = localStorage.getItem('user');
-        if (!userStr) {
-          setLoading(false);
-          return;
-        }
-        const currentUser = JSON.parse(userStr);
-        
-        const token = localStorage.getItem("token");
-        const res = await fetch(`${getApiBaseUrl()}/api/orders?user_id=${currentUser.id}`, {
-          headers: token ? { "Authorization": `Bearer ${token}` } : {}
-        });
-        if (!res.ok) throw new Error("Failed to fetch history");
-        
-        const data = await res.json();
-        setOrders(data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  // The backend filters and paginates, so only the orders on screen are downloaded.
+  // "Today" = since local midnight; "All History" = ORDERS_PER_PAGE at a time.
+  const fetchOrders = async (pageToLoad: number, todayOnly: boolean) => {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) return null;
 
-    fetchOrders();
-  }, []);
+    const params = new URLSearchParams();
+    if (todayOnly) {
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      params.set('from', startOfToday.toISOString());
+      params.set('per_page', '100');
+    } else {
+      params.set('per_page', String(ORDERS_PER_PAGE));
+      params.set('page', String(pageToLoad));
+    }
+
+    const token = localStorage.getItem("token");
+    const res = await fetch(`${getApiBaseUrl()}/api/orders?${params.toString()}`, {
+      headers: token ? { "Authorization": `Bearer ${token}` } : {}
+    });
+    if (!res.ok) throw new Error("Failed to fetch history");
+    return res.json() as Promise<{ data: Order[]; current_page: number; last_page: number }>;
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetchOrders(1, filterToday)
+      .then((result) => {
+        if (cancelled || !result) return;
+        setOrders(result.data);
+        setPage(result.current_page);
+        setLastPage(result.last_page);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [filterToday]);
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const result = await fetchOrders(page + 1, false);
+      if (result) {
+        setOrders(prev => [...prev, ...result.data]);
+        setPage(result.current_page);
+        setLastPage(result.last_page);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to load more orders.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -250,7 +280,7 @@ export default function RiwayatPage() {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500 mb-4"></div>
               <p className="text-sm">Loading order data...</p>
             </div>
-          ) : orders.length === 0 ? (
+          ) : orders.length === 0 && !filterToday ? (
             <div className="py-20 text-center bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl flex flex-col items-center shadow-2xl">
               <ReceiptText className="text-white/20 mb-4" size={48} />
               <h2 className="text-xl font-bold text-white mb-2">No Transactions Yet</h2>
@@ -261,7 +291,7 @@ export default function RiwayatPage() {
                 Order Coffee
               </a>
             </div>
-          ) : filteredOrders.length === 0 ? (
+          ) : orders.length === 0 ? (
             <div className="py-16 text-center bg-black/30 backdrop-blur-xl border border-white/5 rounded-2xl flex flex-col items-center shadow-lg">
               <Clock className="text-white/20 mb-3" size={36} />
               <h3 className="text-lg font-bold text-white mb-1">No Orders Today</h3>
@@ -277,7 +307,7 @@ export default function RiwayatPage() {
             </div>
           ) : (
             <div className="space-y-5">
-              {filteredOrders.map((order) => (
+              {orders.map((order) => (
                 <div key={order.id} className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden hover:border-white/20 transition-all duration-300 shadow-xl group">
                   
                   {/* Header Information List */}
@@ -364,6 +394,18 @@ export default function RiwayatPage() {
                   
                 </div>
               ))}
+
+              {!filterToday && page < lastPage && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="text-xs px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-lg border border-white/10 transition-colors font-bold disabled:opacity-50"
+                  >
+                    {loadingMore ? "Loading..." : "Load More Orders"}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

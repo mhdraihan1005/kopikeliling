@@ -7,50 +7,80 @@ use Illuminate\Http\Request;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Product;
+use Illuminate\Support\Carbon;
 
 class OrderController extends Controller
 {
+    /**
+     * List orders. Admins see all orders (or one user's with ?user_id=),
+     * customers only their own.
+     *
+     * Optional query parameters (all backwards compatible: without them the
+     * full list is returned as a plain array, like before):
+     *   - from=<ISO 8601>    only orders created at or after this moment
+     *                        (the frontend sends the start of the local day)
+     *   - status=A,B         only orders with one of these statuses
+     *   - per_page=N         paginate (max 100); response becomes
+     *                        { data, current_page, last_page, total, ... }
+     *   - page=N             page number when per_page is set
+     */
     public function index(Request $request)
     {
-        $this->checkExpiredOrders();
+        Order::releaseExpiredThrottled();
 
         $user = auth()->user();
         if (!$user) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
+        $request->validate([
+            'from' => 'nullable|date',
+            'status' => 'nullable|string',
+            'per_page' => 'nullable|integer|min:1|max:100',
+            'page' => 'nullable|integer|min:1',
+        ]);
+
+        $query = Order::with(['reviews', 'user'])->orderBy('created_at', 'desc')->orderBy('id', 'desc');
+
         if ($user->role === 'admin') {
-            $userId = $request->query('user_id');
-            if ($userId) {
-                return response()->json(Order::with(['reviews', 'user'])->where('user_id', $userId)->orderBy('created_at', 'desc')->get());
+            if ($request->query('user_id')) {
+                $query->where('user_id', $request->query('user_id'));
             }
-            return response()->json(Order::with(['reviews', 'user'])->orderBy('created_at', 'desc')->get());
+        } else {
+            // Customers can only view their own orders
+            $query->where('user_id', $user->id);
         }
 
-        // Customers can only view their own orders
-        return response()->json(Order::with(['reviews', 'user'])->where('user_id', $user->id)->orderBy('created_at', 'desc')->get());
+        if ($request->filled('from')) {
+            $from = Carbon::parse($request->query('from'))->setTimezone(config('app.timezone'));
+            $query->where('created_at', '>=', $from);
+        }
+
+        if ($request->filled('status')) {
+            $statuses = array_filter(array_map('trim', explode(',', $request->query('status'))));
+            $query->whereIn('status', $statuses);
+        }
+
+        if ($request->filled('per_page')) {
+            return response()->json($query->paginate((int) $request->query('per_page')));
+        }
+
+        return response()->json($query->get());
     }
 
-    private function checkExpiredOrders()
+    /**
+     * Whether the logged-in customer still gets the 20% first-order discount.
+     * Lets the cart show the same price the backend will charge, without
+     * downloading the whole order history.
+     */
+    public function firstOrderDiscount()
     {
-        // Find orders that are Pending/Unpaid and older than 5 minutes
-        $expiredOrders = Order::where('payment_status', 'Unpaid')
-            ->where('status', 'Pending')
-            ->where('created_at', '<', now()->subMinutes(5))
-            ->get();
+        $user = auth()->user();
 
-        foreach ($expiredOrders as $order) {
-            // Restore stock
-            foreach ($order->items as $item) {
-                $product = Product::find($item['id']);
-                if ($product) {
-                    $product->increment('stock', $item['qty'] ?? $item['quantity'] ?? 1);
-                }
-            }
-            
-            // Delete order from database
-            $order->delete();
-        }
+        return response()->json([
+            'eligible' => Order::isFirstOrderFor($user->id),
+            'percent' => 20,
+        ]);
     }
 
     public function show($id)
@@ -116,17 +146,8 @@ class OrderController extends Controller
 
         // Apply 20% discount if the user is a logged-in member with no previous successful orders
         $discount = 0;
-        if ($request->user_id) {
-            $hasPreviousOrders = Order::where('user_id', $request->user_id)
-                ->where(function($query) {
-                    $query->where('payment_status', 'Paid')
-                          ->orWhereIn('status', ['Completed', 'Processing']);
-                })
-                ->exists();
-
-            if (!$hasPreviousOrders) {
-                $discount = round($subtotal * 0.20);
-            }
+        if ($request->user_id && Order::isFirstOrderFor((int) $request->user_id)) {
+            $discount = round($subtotal * 0.20);
         }
 
         $finalPrice = $subtotal - $discount;

@@ -45,12 +45,13 @@ export default function CustomerNavbar() {
     if (!user) return;
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`${getApiBaseUrl()}/api/orders?user_id=${user.id}`, {
+      // Only the latest completed orders are needed for notifications,
+      // so let the backend filter instead of downloading the whole history.
+      const res = await fetch(`${getApiBaseUrl()}/api/orders?user_id=${user.id}&status=Completed,Selesai&per_page=20`, {
         headers: token ? { "Authorization": `Bearer ${token}` } : {}
       });
       if (res.ok) {
-        const orders = await res.json();
-        const completedOrders = orders.filter((o: any) => o.status === "Completed" || o.status === "Selesai");
+        const { data: completedOrders } = await res.json();
         
         if (isFirstFetch.current) {
           // First fetch: initialize toasted list with all current completed orders
