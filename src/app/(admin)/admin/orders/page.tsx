@@ -51,7 +51,8 @@ export default function AdminOrdersPage() {
       if (res.ok) {
         setOrders(orders.map(o => o.id === id ? { ...o, status: newStatus } : o));
       } else {
-        alert("Failed to update order status.");
+        const data = await res.json().catch(() => null);
+        alert(data?.message || "Failed to update order status.");
       }
     } catch (error) {
       console.error("Error updating order status", error);
@@ -102,17 +103,26 @@ export default function AdminOrdersPage() {
   const renderOrderActions = (order: any) => {
     const status = order.status;
     
+    // Brewing/completing is only allowed once the payment is confirmed
+    const isPaid = order.payment_status === "Paid";
+
     switch (status) {
       case "Pending":
         return (
           <div className="flex items-center justify-center gap-2">
-            <button
-              onClick={() => handleUpdateStatus(order.id, "Processing")}
-              className="bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-wider rounded-xl px-3 py-2.5 flex items-center gap-1.5 shadow-lg shadow-blue-600/20 active:scale-95 transition-all"
-            >
-              <Play size={10} fill="currentColor" strokeWidth={3} />
-              Start Brewing
-            </button>
+            {isPaid ? (
+              <button
+                onClick={() => handleUpdateStatus(order.id, "Processing")}
+                className="bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-wider rounded-xl px-3 py-2.5 flex items-center gap-1.5 shadow-lg shadow-blue-600/20 active:scale-95 transition-all"
+              >
+                <Play size={10} fill="currentColor" strokeWidth={3} />
+                Start Brewing
+              </button>
+            ) : (
+              <span className="text-[10px] font-black uppercase tracking-wider text-zinc-500 px-3 py-2.5">
+                Awaiting Payment
+              </span>
+            )}
             <button
               onClick={() => handleUpdateStatus(order.id, "Cancelled")}
               title="Cancel Order"
@@ -127,7 +137,9 @@ export default function AdminOrdersPage() {
           <div className="flex items-center justify-center gap-2">
             <button
               onClick={() => handleUpdateStatus(order.id, "Completed")}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black uppercase tracking-wider rounded-xl px-3 py-2.5 flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 active:scale-95 transition-all"
+              disabled={!isPaid}
+              title={isPaid ? undefined : "Order has not been paid yet"}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black uppercase tracking-wider rounded-xl px-3 py-2.5 flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
             >
               <Check size={10} strokeWidth={3} />
               Complete
