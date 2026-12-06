@@ -47,10 +47,11 @@ export default function LoginPage() {
       {/* Kiri - Background & Branding (Hanya desktop) */}
       <div className="hidden lg:flex lg:w-1/2 relative flex-col justify-between p-12 overflow-hidden">
         <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-1000 scale-105"
-          style={{ backgroundImage: "url('/Barista.png')" }} 
+          className="absolute inset-0 bg-cover bg-[center_25%] bg-no-repeat transition-transform duration-1000 scale-105"
+          style={{ backgroundImage: "url('/barista-login.jpg')" }} 
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/80 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-zinc-950/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-zinc-950/70 via-transparent to-transparent" />
         
         <div className="relative z-10 flex items-center gap-3">
           <img src="/logo.png" alt="Kopi Kuy Logo" className="h-20 w-auto object-contain" />
@@ -74,7 +75,7 @@ export default function LoginPage() {
         {/* Mobile Background (hanya muncul di layar kecil) */}
         <div 
           className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20 lg:hidden"
-          style={{ backgroundImage: "url('/Barista.png')" }} 
+          style={{ backgroundImage: "url('/barista-login.jpg')" }} 
         />
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/90 to-zinc-950/40 lg:hidden" />
         
