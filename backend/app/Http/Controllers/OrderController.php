@@ -342,6 +342,16 @@ class OrderController extends Controller
             }
         }
 
+        // An order can only be brewed or completed once it is paid. This
+        // also covers admins, so an Unpaid order can never become Completed.
+        $newStatus = $request->input('status', $order->status);
+        $newPaymentStatus = $request->input('payment_status', $order->payment_status);
+        if (in_array($newStatus, ['Processing', 'Completed'], true)
+            && $newStatus !== $order->status
+            && $newPaymentStatus !== 'Paid') {
+            return response()->json(['message' => 'Order has not been paid yet.'], 422);
+        }
+
         if ($request->has('status')) {
             $order->status = $request->status;
         }

@@ -48,8 +48,29 @@ export default function RiwayatPage() {
   const [comment, setComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
 
+  // Current photo of each product (by id). An order keeps a copy of the
+  // product as it was at checkout, so its photo URL can be outdated when the
+  // admin later replaced or deleted that photo. Prefer the current one.
+  const [productImages, setProductImages] = useState<Record<number, string>>({});
+  // Image URLs that failed to load: show the name's first letter instead
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    fetch(`${getApiBaseUrl()}/api/products`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((products: any[]) => {
+        const map: Record<number, string> = {};
+        products.forEach((p) => {
+          const url = p.images?.[0]?.image_url;
+          if (url) map[p.id] = url;
+        });
+        setProductImages(map);
+      })
+      .catch((e) => console.error("Failed to load product images", e));
+  }, []);
+
   const getImageUrl = (item: OrderItem) => {
-    const url = item.images?.[0]?.image_url || item.image || '';
+    const url = productImages[item.id] || item.images?.[0]?.image_url || item.image || '';
     if (!url) return '';
     if (url.startsWith('/storage/')) {
       return `${getApiBaseUrl()}${url}`;
@@ -354,11 +375,12 @@ export default function RiwayatPage() {
                         <li key={idx} className="flex justify-between items-center py-3 first:pt-0 last:pb-0">
                           <div className="flex items-center gap-4">
                             <div className="w-12 h-12 relative rounded-xl overflow-hidden border border-white/10 shadow-md bg-neutral-900 flex-shrink-0 flex items-center justify-center">
-                              {getImageUrl(item) ? (
+                              {getImageUrl(item) && !brokenImages[getImageUrl(item)] ? (
                                 <img 
                                   src={getImageUrl(item)} 
                                   alt={item.name} 
                                   className="w-full h-full object-cover" 
+                                  onError={() => setBrokenImages((prev) => ({ ...prev, [getImageUrl(item)]: true }))}
                                 />
                               ) : (
                                 <div className="w-full h-full bg-gradient-to-br from-neutral-800 to-black text-amber-500 flex items-center justify-center font-bold text-lg shadow-inner">
