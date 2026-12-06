@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import CustomerNavbar from "@/components/CustomerNavbar";
 import Footer from "@/components/Footer";
 import PageTransition from "@/components/PageTransition";
-import { ReceiptText, Clock, CheckCircle2, XCircle, ArrowUpRight, Star } from "lucide-react";
+import { ReceiptText, Clock, CheckCircle2, XCircle, ArrowUpRight, Star, QrCode } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "react-hot-toast";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -41,6 +41,7 @@ export default function RiwayatPage() {
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [payingOrderId, setPayingOrderId] = useState<number | null>(null);
 
   const [reviewModal, setReviewModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<{orderId: number, product: OrderItem} | null>(null);
@@ -172,6 +173,90 @@ export default function RiwayatPage() {
       cancelled = true;
     };
   }, [filterToday]);
+
+  const reloadOrders = async () => {
+    try {
+      const result = await fetchOrders(1, filterToday);
+      if (result) {
+        setOrders(result.data);
+        setPage(result.current_page);
+        setLastPage(result.last_page);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const canPayAgain = (order: Order) =>
+    order.status === 'Pending' && (order.payment_status === 'Unpaid' || order.payment_status === 'Pending');
+
+  // Pay an unpaid order again without going back to the menu: the backend
+  // creates a fresh Midtrans transaction (new QRIS) for the same order.
+  const handlePayNow = async (order: Order) => {
+    setPayingOrderId(order.id);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`${getApiBaseUrl()}/api/orders/${order.id}/pay`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data.snap_token) {
+        toast.error(data.message || "Failed to open payment.");
+        if (res.status === 404 || res.status === 410 || res.status === 422) {
+          reloadOrders();
+        }
+        setPayingOrderId(null);
+        return;
+      }
+
+      // @ts-ignore
+      window.snap.pay(data.snap_token, {
+        onSuccess: async function (result: any) {
+          try {
+            await fetch(`${getApiBaseUrl()}/api/orders/${order.id}/status`, {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                ...(token ? { "Authorization": `Bearer ${token}` } : {})
+              },
+              body: JSON.stringify({
+                payment_status: 'Paid',
+                status: 'Processing',
+                midtrans_order_id: result.order_id
+              }),
+            });
+          } catch (e) {
+            console.error('Failed to update status', e);
+          }
+          toast.success("Payment Successful! Order is being processed.");
+          setPayingOrderId(null);
+          reloadOrders();
+        },
+        onPending: function () {
+          toast("Waiting for your payment!", { icon: "⏳" });
+          setPayingOrderId(null);
+          reloadOrders();
+        },
+        onError: function () {
+          toast.error("Payment Failed!");
+          setPayingOrderId(null);
+        },
+        onClose: function () {
+          toast.error("You have not completed the payment");
+          setPayingOrderId(null);
+        }
+      });
+    } catch (err) {
+      console.error(err);
+      toast.error("An error occurred while opening the payment.");
+      setPayingOrderId(null);
+    }
+  };
 
   const loadMore = async () => {
     setLoadingMore(true);
@@ -359,6 +444,15 @@ export default function RiwayatPage() {
                     </div>
                     
                     <div className="flex items-center sm:justify-end text-white/40">
+                      {canPayAgain(order) && (
+                        <button
+                          onClick={() => handlePayNow(order)}
+                          disabled={payingOrderId !== null}
+                          className="text-xs mr-4 px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-md transition-colors flex items-center gap-1.5 shadow-lg shadow-amber-500/15 disabled:opacity-50"
+                        >
+                          <QrCode size={14} /> {payingOrderId === order.id ? "Opening..." : "Pay Now"}
+                        </button>
+                      )}
                       {(order.status === 'Completed' || order.status === 'Selesai') && (
                         <a href={`/invoice/${order.id}`} target="_blank" className="text-xs mr-4 px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-md transition-colors flex items-center gap-1.5">
                           <ReceiptText size={14} /> Print Receipt
